@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+def keyFile = file('/root/.android-keys/release.jks')
+def keyPass = file('/root/.android-keys/pass').exists() ? file('/root/.android-keys/pass').text.trim() : ''
+android {
+    namespace 'ru.pelmen.chess'
+    compileSdk 34
+    aaptOptions { noCompress 'wasm' }
+    defaultConfig {
+        applicationId 'ru.pelmen.chess2000'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile keyFile
+            storePassword keyPass
+            keyAlias 'povtor'
+            keyPassword keyPass
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keyFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
