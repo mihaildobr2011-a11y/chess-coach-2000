@@ -9,6 +9,7 @@ import { loadPuzzles, addCards, dueCards, puzzleRating, topWeakThemes } from './
 import './puzzles.js';
 import './play.js';
 import './plan.js';
+import './review.js';
 
 const API = 'https://api.chess.com/pub/player/';
 
@@ -94,7 +95,7 @@ export const Jobs = {
 // ---------------------------------------------------------------- вход
 register('login', root => {
   root.innerHTML = `
-  <div style="text-align:center;padding-top:30px"><div style="font-size:64px">♛</div><h1>Шахматы 2000</h1>
+  <div style="text-align:center;padding-top:30px"><svg class="logo" viewBox="0 0 64 64" fill="currentColor"><path d="M32 6a6 6 0 0 0-2.4 11.5L26 30h12l-3.6-12.5A6 6 0 0 0 32 6z"/><path d="M24 33h16l3 17H21z"/><rect x="16" y="52" width="32" height="6" rx="2"/></svg><h1>Шахматы 2000</h1>
   <p class="mut">Личный тренер: разбирает твои партии с chess.com, находит слабые места и даёт задачи именно на них.</p></div>
   <div class="card"><label>Твой ник на chess.com</label>
   <input id="nick" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="например, hikaru" style="margin:8px 0">
@@ -196,10 +197,10 @@ register('home', root => {
     <div class="row sp"><div><small>Рейтинг рапид chess.com</small><div class="big">${r ?? '—'}</div></div>
     <div style="text-align:right"><small>Цель</small><div class="big" style="color:var(--acc)">2000</div></div></div>
     <div class="bar"><i style="width:${r ? Math.min(100, r / 20) : 0}%"></i></div>
-    <p class="mut">${r ? (left ? `Осталось +${left}. ` : 'Цель достигнута! 🏆 ') : 'Сыграй рапид на chess.com, чтобы появился рейтинг. '}${u.best ? 'Лучший: ' + u.best : ''}</p>
+    <p class="mut">${r ? (left ? `Осталось +${left}. ` : 'Цель достигнута. ') : 'Сыграй рапид на chess.com, чтобы появился рейтинг. '}${u.best ? 'Лучший: ' + u.best : ''}</p>
     ${ratingChart(u)}
   </div>
-  <div class="card"><div class="row sp"><h2 style="margin:0">План на сегодня</h2><small>🔥 серия: ${streak(u)} дн.</small></div>
+  <div class="card"><div class="row sp"><h2 style="margin:0">План на сегодня</h2><small>Серия: ${streak(u)} дн.</small></div>
     ${plan.map((p, i) => `<div class="check ${p.done ? 'done' : ''}" data-i="${i}"><div class="bx">${p.done ? '✓' : ''}</div><div class="grow">${p.t}</div></div>`).join('')}
   </div>
   <div class="card" id="jobs"></div>
@@ -270,77 +271,6 @@ register('games', (root, { f = 'ten' } = {}) => {
     if (!Store.u.analyses[id]) Jobs.add([id], true);
     go('review', { id });
   });
-});
-
-// ---------------------------------------------------------------- разбор одной партии
-register('review', (root, { id, ply = null }) => {
-  const u = Store.u;
-  const g = u.games.find(x => x.id === id);
-  const a = u.analyses[id];
-  if (!a || !a.sans) {
-    if (!a && g) Jobs.add([id], true);
-    root.innerHTML = `<h1>Разбор партии</h1><div class="card"><p><span class="spin"></span> Движок смотрит каждый ход…</p><div class="bar"><i id="pp" style="width:0%"></i></div>
-      <p class="mut">Обычно это 20–60 секунд. Можно уйти на другой экран — разбор продолжится.</p></div>`;
-    if (!g) root.innerHTML = '<p>Партия не найдена.</p>';
-    const lis = () => {
-      if (Store.u.analyses[id]) { refresh(); return; }
-      if (Jobs.cur === id && $('#pp')) $('#pp').style.width = Jobs.pct * 100 + '%';
-    };
-    Jobs.listeners.add(lis);
-    return () => Jobs.listeners.delete(lis);
-  }
-  const me = a.me;
-  const ch = new Chess();
-  const fens = [ch.fen()], lasts = [null];
-  for (const s of a.sans) { const m = ch.move(s); fens.push(ch.fen()); lasts.push({ from: m.from, to: m.to }); }
-  const mine = {};
-  for (const m of a.mistakes) mine[m.ply] = m;
-  let k = ply !== null ? ply : 0;
-  let showBest = true;
-  const sym = { blunder: '??', mistake: '?', inacc: '?!' };
-  const cnt = s => a.mistakes.filter(m => m.sev === s).length;
-  root.innerHTML = `
-  <div class="row sp"><h1>Разбор</h1>${a.url ? `<a href="${esc(a.url)}">открыть на chess.com</a>` : ''}</div>
-  <div class="card row sp"><div><small>Твоя точность</small><div class="big">${a.acc[me]}%</div></div>
-    <div><small>Соперник</small><div class="big mut">${a.acc[me === 'w' ? 'b' : 'w']}%</div></div>
-    <div style="text-align:right"><span class="m-blunder">${cnt('blunder')} ??</span><br><span class="m-mistake">${cnt('mistake')} ?</span><br><span class="m-inacc">${cnt('inacc')} ?!</span></div></div>
-  <div class="bwrap"><div class="evbar ${me === 'b' ? 'flip' : ''}"><i id="evb"></i></div><div id="bd"></div></div>
-  <div class="row" style="margin-top:8px"><button id="b0">⏮</button><button id="bp" class="grow">◀</button><button id="bn" class="grow">▶</button><button id="b9">⏭</button><button id="bb" class="sm">💡</button></div>
-  <div id="info"></div>
-  <div class="moves" id="mv"></div>
-  <h2>Твои ошибки (${a.mistakes.length})</h2>
-  <div class="card list">${a.mistakes.length ? a.mistakes.map(m => `<div class="it" data-ply="${m.ply}"><span class="m-${m.sev}" style="width:34px">${sym[m.sev]}</span>
-    <div class="grow"><b>${Math.floor(m.ply / 2) + 1}${m.ply % 2 ? '...' : '.'} ${esc(m.san)}</b> → лучше <b>${esc(m.bestSan)}</b><br><small>${(m.weak || []).map(w => WEAK.find(x => x.k === w)?.ru).filter(Boolean).join(' · ')}</small></div></div>`).join('') : '<p>Ошибок не найдено — отличная партия! 👏</p>'}</div>
-  <button class="pri full" id="train" ${a.mistakes.length ? '' : 'disabled'}>Решить свои ошибки как задачи</button>`;
-  const board = new Board($('#bd'), { orientation: me, canMove: () => false });
-  const draw = () => {
-    board.setFen(fens[k], lasts[k]);
-    const ev = evFromStored(a.ev[k]);
-    $('#evb').style.height = winPct(ev, 'w') + '%';
-    const arrows = [];
-    const m = k > 0 ? mine[k - 1] : null;
-    if (showBest && m && m.best) arrows.push({ from: m.best.slice(0, 2), to: m.best.slice(2, 4), color: 'g' });
-    else if (showBest && k < a.best.length && a.best[k] && !m) arrows.push({ from: a.best[k].slice(0, 2), to: a.best[k].slice(2, 4), color: 'b' });
-    board.setArrows(arrows);
-    const mark = k > 0 ? a.marks[k - 1] : null;
-    $('#info').innerHTML = m ? `<div class="status bad"><span class="m-${m.sev}">${esc(m.san)}${sym[m.sev]}</span> · оценка ${m.evB} → ${m.evA}<br><span style="font-weight:400">${esc(m.text)}</span>
-        <div class="row" style="margin-top:8px"><button class="sm" id="solve1">Решить эту позицию</button></div></div>`
-      : `<div class="status"><span class="mut">${k ? (Math.floor((k - 1) / 2) + 1) + ((k - 1) % 2 ? '...' : '.') + ' ' + esc(a.sans[k - 1]) : 'Начало'}${mark ? ' ' + sym[mark] + ' (ошибка соперника)' : ''}</span> · оценка ${evText(ev)}${showBest && a.best[k] ? ' · синяя стрелка — лучший ход' : ''}</div>`;
-    if ($('#solve1')) $('#solve1').onclick = () => go('solve', { mode: 'one', gid: id, ply: m.ply });
-    $('#mv').innerHTML = a.sans.map((s, i) => (i % 2 ? '' : `<span class="n">${i / 2 + 1}.</span>`) + `<span data-k="${i + 1}" class="${k === i + 1 ? 'cur' : ''} ${a.marks[i] ? 'm-' + a.marks[i] : ''}">${esc(s)}${a.marks[i] ? sym[a.marks[i]] : ''}</span>`).join('');
-    const cur = $('#mv .cur');
-    if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  };
-  const set = x => { k = Math.max(0, Math.min(fens.length - 1, x)); draw(); };
-  $('#b0').onclick = () => set(0);
-  $('#bp').onclick = () => set(k - 1);
-  $('#bn').onclick = () => set(k + 1);
-  $('#b9').onclick = () => set(fens.length - 1);
-  $('#bb').onclick = () => { showBest = !showBest; draw(); };
-  $('#mv').onclick = e => { const s = e.target.closest('span[data-k]'); if (s) set(+s.dataset.k); };
-  $$('.list .it').forEach(el => el.onclick = () => { set(+el.dataset.ply + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  $('#train').onclick = () => go('solve', { mode: 'game', gid: id });
-  draw();
 });
 
 // ---------------------------------------------------------------- старт

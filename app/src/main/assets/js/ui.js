@@ -11,11 +11,11 @@ let cleanup = null;
 
 export function register(name, fn) { screens[name] = fn; }
 
-const TABS = [['home', '🏠', 'Главная'], ['games', '📋', 'Партии'], ['puzzles', '🧩', 'Задачи'], ['play', '♟️', 'Игра'], ['plan', '🎯', 'План']];
+const TABS = [['home', 'home', 'Главная'], ['games', 'games', 'Партии'], ['puzzles', 'puzzles', 'Задачи'], ['play', 'play', 'Игра'], ['plan', 'plan', 'План']];
 
 export function renderNav(active) {
   const nav = $('#nav');
-  nav.innerHTML = TABS.map(([k, i, t]) => `<div data-k="${k}" class="${k === active ? 'on' : ''}"><b>${i}</b>${t}</div>`).join('');
+  nav.innerHTML = TABS.map(([k, i, t]) => `<div data-k="${k}" class="${k === active ? 'on' : ''}">${icon(i)}${t}</div>`).join('');
   nav.onclick = e => {
     const d = e.target.closest('div[data-k]');
     if (d) { stack.length = 0; go(d.dataset.k); }
@@ -94,3 +94,19 @@ export function getJSON(url) {
   }
   return fetch(url);
 }
+
+// Значки интерфейса (свои, линейные)
+const P = {
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  games: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1M4 12h1M4 18h1"/>',
+  puzzles: '<path d="M4 4h6.5v2.2a1.8 1.8 0 1 0 3.6 0V4H20v6.2h-2.2a1.8 1.8 0 1 0 0 3.6H20V20H4z"/>',
+  play: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 1.8M9.5 3h5M12 3v3"/>',
+  plan: '<path d="M5 21V4"/><path d="M5 4.5h12l-2.5 4 2.5 4H5"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  mind: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.6M12 16.8v.2"/>',
+  first: '<path d="M6 5v14M18 6l-7 6 7 6"/>', prev: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>', last: '<path d="M18 5v14M6 6l7 6-7 6"/>',
+  undo: '<path d="M9 7 4 12l5 5"/><path d="M4 12h10a4.5 4.5 0 0 1 0 9h-3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+export const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</svg>`;

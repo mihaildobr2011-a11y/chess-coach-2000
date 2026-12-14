@@ -2,7 +2,7 @@
 import { Chess } from '../lib/chess.js';
 import { Board, uciToMove } from './board.js';
 import { Store } from './store.js';
-import { register, go, refresh, $, $$, botEngine, modal, closeModal, buzz, sleep } from './ui.js';
+import { register, go, refresh, $, $$, botEngine, modal, closeModal, buzz, sleep, icon } from './ui.js';
 import { THINK } from './puzzles.js';
 import { Jobs } from './app.js';
 
@@ -119,7 +119,7 @@ register('play', root => {
     $('#go').onclick = () => { newGame(lv, cl === 'r' ? (Math.random() < .5 ? 'w' : 'b') : cl); render(); };
     return;
   }
-  root.innerHTML = `<div class="row sp" id="playscr"><b>🤖 Бот ${G.elo}</b><span class="clock" id="ctop"></span></div>
+  root.innerHTML = `<div class="row sp" id="playscr"><b>Бот ${G.elo}</b><span class="clock" id="ctop"></span></div>
   <div id="bd" style="margin:8px 0"></div>
   <div class="row sp"><b>Ты</b><span class="clock" id="cbot"></span></div>
   <div class="status" id="st"></div>
@@ -136,14 +136,14 @@ register('play', root => {
   board.setFen(G.ch.fen(), G.last);
   drawClocks();
   if (G.over) {
-    const t = { win: '🏆 Победа', lose: 'Поражение', draw: 'Ничья' }[G.over.result];
+    const t = { win: 'Победа', lose: 'Поражение', draw: 'Ничья' }[G.over.result];
     $('#st').innerHTML = `${t} (${G.over.why}). Самое ценное сейчас — разбор.`;
     $('#pb').innerHTML = `<button class="pri grow" id="an">Разобрать партию</button><button id="again">Ещё</button>`;
     $('#an').onclick = () => { const id = G.id; G = null; Jobs.add([id], true); go('review', { id }); };
     $('#again').onclick = () => { G = null; render(); };
   } else {
     $('#st').textContent = G.ch.turn() === G.me ? 'Твой ход. Сначала: что хочет соперник?' : 'Бот думает…';
-    $('#pb').innerHTML = `<button id="think">🧠 Как думать</button><button id="resign" class="grow">Сдаться</button>`;
+    $('#pb').innerHTML = `<button id="think">${icon('mind')} Как думать</button><button id="resign" class="grow">Сдаться</button>`;
     $('#think').onclick = () => modal(THINK);
     $('#resign').onclick = () => modal('<h2 style="margin-top:0">Сдаться?</h2><button class="full" id="yes">Да, сдаюсь</button>', m => { $('#yes', m).onclick = () => { closeModal(); end('lose', 'сдался'); }; });
   }

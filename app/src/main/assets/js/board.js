@@ -1,9 +1,10 @@
 // Шахматная доска: показ позиции, ход нажатием или перетаскиванием, стрелки и подсветка.
 // Сама доска ходы не применяет — она сообщает о попытке хода через onMove(), а решает экран.
 import { Chess } from '../lib/chess.js';
+import { pieceUrl } from './look.js';
 
 const FILES = 'abcdefgh';
-const PIECE_IMG = (c, p) => `pieces/${c}${p.toUpperCase()}.svg`;
+const PIECE_IMG = (c, p) => pieceUrl(c, p);
 
 export class Board {
   constructor(el, opts = {}) {
@@ -16,6 +17,7 @@ export class Board {
     this.last = null;
     this.marks = {};       // квадрат -> класс подсветки
     this.arrows = [];
+    this.badge = null;     // значок оценки хода: {sq, cls, glyph}
     this.frozenFen = null; // режим «счёт в уме»: показываем одну позицию, а ходы проверяем по другой
     el.classList.add('board');
     el.innerHTML = '';
@@ -46,6 +48,7 @@ export class Board {
   setOrientation(c) { this.orientation = c; this.render(); }
   setArrows(a) { this.arrows = a || []; this.renderArrows(); }
   setMarks(m) { this.marks = m || {}; this.render(); }
+  setBadge(b) { this.badge = b; this.render(); }
 
   sqAt(i) {   // индекс клетки на экране -> имя клетки
     const r = Math.floor(i / 8), f = i % 8;
@@ -74,11 +77,12 @@ export class Board {
       if (targets.has(sq)) cls += this.chess.get(sq) ? ' cap' : ' mv';
       d.className = cls;
       d.dataset.sq = sq;
-      d.style.backgroundImage = p ? `url(${PIECE_IMG(p.color, p.type)})` : '';
       let lab = '';
       const col = i % 8, row = Math.floor(i / 8);
       if (col === 0) lab += `<span class="rk">${sq[1]}</span>`;
       if (row === 7) lab += `<span class="fl">${sq[0]}</span>`;
+      if (p) lab += `<i class="pc" style="background-image:url(${PIECE_IMG(p.color, p.type)})"></i>`;
+      if (this.badge && this.badge.sq === sq) lab += `<b class="badge cb-${this.badge.cls}">${this.badge.glyph}</b>`;
       d.innerHTML = lab;
     }
     this.renderArrows();
@@ -171,8 +175,8 @@ export class Board {
       if (!drag.moved) {
         drag.moved = true;
         document.body.appendChild(drag.ghost);
-        const i = [...this.el.children].findIndex(c => c.dataset && c.dataset.sq === drag.from);
-        if (i >= 0) this.el.children[i].style.backgroundImage = '';
+        const pc = this.el.querySelector(`.sq[data-sq="${drag.from}"] .pc`);
+        if (pc) pc.style.visibility = 'hidden';
       }
       drag.ghost.style.left = e.clientX - drag.size / 2 + 'px';
       drag.ghost.style.top = e.clientY - drag.size / 2 + 'px';

@@ -2,7 +2,7 @@
 import { Chess } from '../lib/chess.js';
 import { Board, uciToMove } from './board.js';
 import { Store } from './store.js';
-import { register, go, $, $$, esc, engine, modal, sleep, buzz } from './ui.js';
+import { register, go, $, $$, esc, engine, modal, sleep, buzz, icon } from './ui.js';
 import { THEME_RU, WEAK, lineText, sanLine } from './analysis.js';
 import { toWhite, winPct, evText } from './engine.js';
 import {
@@ -10,7 +10,7 @@ import {
   topWeakThemes, hintTheme,
 } from './train.js';
 
-export const THINK = `<h2 style="margin-top:0">🧠 Как думать над ходом</h2>
+export const THINK = `<h1>Как думать над ходом</h1>
 <ol>
 <li><b>Что хочет соперник?</b> Посмотри на его последний ход: что он атакует, какие шахи и взятия у него появились.</li>
 <li><b>Мои шахи, взятия, нападения.</b> Перебери их ВСЕ — даже «глупые». Сильнейший ход часто среди них.</li>
@@ -32,10 +32,10 @@ register('puzzles', root => {
   const total = Object.keys(u.cards).length;
   root.innerHTML = `<div class="row sp"><h1>Задачи</h1><span class="tag ok">рейтинг ${puzzleRating(u)}</span></div>
   <div class="grid2">
-    <div class="tile" data-m="mine"><b>🔁 Мои ошибки</b><small>${total ? `${due} на сегодня из ${total}` : 'разбери партии, и тут появятся твои позиции'}</small></div>
-    <div class="tile" data-m="weak"><b>🎯 Слабые места</b><small>${topWeakThemes(u, 3).map(t => THEME_RU[t]).join(', ')}</small></div>
-    <div class="tile" data-m="calc"><b>🧮 Считай в уме</b><small>введи весь вариант, не двигая фигур. Решено ${u.calc.ok}</small></div>
-    <div class="tile" id="think"><b>🧠 Как думать</b><small>порядок мыслей перед каждым ходом</small></div>
+    <div class="tile" data-m="mine"><b>${icon('undo')} Мои ошибки</b><small>${total ? `${due} на сегодня из ${total}` : 'разбери партии, и тут появятся твои позиции'}</small></div>
+    <div class="tile" data-m="weak"><b>${icon('plan')} Слабые места</b><small>${topWeakThemes(u, 3).map(t => THEME_RU[t]).join(', ')}</small></div>
+    <div class="tile" data-m="calc"><b>${icon('eye')} Считай в уме</b><small>введи весь вариант, не двигая фигур. Решено ${u.calc.ok}</small></div>
+    <div class="tile" id="think"><b>${icon('mind')} Как думать</b><small>порядок мыслей перед каждым ходом</small></div>
   </div>
   <h2>Все темы</h2>
   <div class="card list" id="tl"><p class="mut"><span class="spin"></span></p></div>`;
@@ -65,8 +65,8 @@ register('solve', (root, params) => {
   <div class="calcline hidden" id="calc"></div>
   <div class="status" id="st">Загрузка…</div>
   <div class="row wrapf" id="btns">
-    <button id="hint">💡 Подсказка</button><button id="think">🧠</button>
-    <button id="undo" class="hidden">⌫ Стереть</button><button id="check" class="hidden pri">Проверить</button>
+    <button id="hint">${icon('bulb')} Подсказка</button><button id="think">${icon('mind')}</button>
+    <button id="undo" class="hidden">${icon('undo')} Стереть</button><button id="check" class="hidden pri">Проверить</button>
     <button id="sol">Решение</button><button id="next" class="pri grow hidden">Дальше ›</button>
   </div>
   <div id="extra"></div>`;
@@ -128,7 +128,7 @@ register('solve', (root, params) => {
           board.setMarks({ [m.to]: 'good' });
           if (idx >= p.moves.length || t.isCheckmate()) {
             record(failed ? 0 : hints ? 0.5 : 1);
-            st(failed ? 'Решено, но с ошибкой. Посмотри, где был промах 👆' : '✅ Верно! ' + themeTags(), failed ? '' : 'ok');
+            st(failed ? 'Решено, но с ошибкой — задача засчитана как нерешённая.' : 'Верно. ' + themeTags(), failed ? '' : 'ok');
             buzz(40);
             finish();
             return;
@@ -142,7 +142,7 @@ register('solve', (root, params) => {
           buzz([60, 60, 60]);
           board.setFen(t.fen(), { from: m.from, to: m.to });
           board.setMarks({ [m.to]: 'bad' });
-          st(`❌ ${m.san} — не то. Подумай ещё: что сильнее всего?`, 'bad');
+          st(`${m.san} — неверно. Ищи сильнее.`, 'bad');
           await sleep(900);
           if (!alive || done) return;
           board.setFen(ch.fen());
@@ -199,8 +199,8 @@ register('solve', (root, params) => {
         board.frozenFen = null;
         finish();
         const sol = lineText(startFen, p.moves.slice(1), 20);
-        if (ok) st('✅ Весь вариант посчитан верно! ' + themeTags(), 'ok');
-        else st(`❌ Расхождение на ${at + 1}-м полуходе. Верно: ${sol}`, 'bad');
+        if (ok) st('Вариант посчитан верно. ' + themeTags(), 'ok');
+        else st(`Расхождение на ${at + 1}-м полуходе. Верно: ${sol}`, 'bad');
         await playLine(startFen, p.moves.slice(1));
       };
       $('#check').onclick = check;
@@ -277,7 +277,7 @@ register('solve', (root, params) => {
         failed = true;
         buzz([60, 60, 60]);
         board.setMarks({ [mm.to]: 'bad' });
-        st(step === 0 && uci === m.uci ? `❌ Это тот же ход, что в партии. Подумай: что тут не так?` : `❌ ${mm.san} — слабее (${evU ? evText(evU) : ''}). Попробуй ещё.`, 'bad');
+        st(step === 0 && uci === m.uci ? `Это ход из партии — он ошибочный. Найди другой.` : `${mm.san} — слабее (${evU ? evText(evU) : ''}). Попробуй ещё.`, 'bad');
         await sleep(1000);
         if (!alive || done) return;
         board.setFen(ch.fen());
@@ -291,7 +291,7 @@ register('solve', (root, params) => {
       buzz(40);
       if (step >= steps || t.isGameOver()) {
         record(!failed && hints < 2);
-        st(failed ? 'Нашёл, но не с первого раза. Повторим это позже.' : uci === b.best ? '✅ Отлично, это лучший ход!' : '✅ Тоже сильный ход — движок согласен!', failed ? '' : 'ok');
+        st(failed ? 'Нашёл, но не с первого раза. Повторим это позже.' : uci === b.best ? 'Верно, это лучший ход.' : 'Верно: этот ход не хуже лучшего.', failed ? '' : 'ok');
         explainBox();
         finish();
         return;
@@ -341,7 +341,7 @@ register('solve', (root, params) => {
     if (!queue.length) {
       board.setFen(new Chess().fen());
       board.canMove = () => false;
-      st(mode === 'mine' ? '🎉 Все твои ошибки на сегодня повторены! Позиции вернутся через несколько дней — так они запоминаются надолго.' : 'Готово!', 'ok');
+      st(mode === 'mine' ? 'На сегодня всё повторено. Позиции вернутся через несколько дней.' : 'Готово!', 'ok');
       show('hint', false); show('sol', false); show('next', true);
       $('#next').textContent = 'К задачам';
       onNext = () => go('puzzles', {}, { replace: true });
